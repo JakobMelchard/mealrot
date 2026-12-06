@@ -172,6 +172,24 @@ test('/reroll 2 swaps slot 2, a bad slot is refused', async () => {
   assert.deepEqual(sent, ['Slot must be 1-2'])
 })
 
+test('/reroll without a slot swaps a random meal', async () => {
+  await plan()
+  const before = JSON.parse(kv.current ?? '{}').picks.map(
+    (/** @type {{name: string}} */ x) => x.name,
+  )
+  await hook(msg('/reroll'))
+  const edits = calls.filter((c) => c.method === 'editMessageText')
+  assert.equal(edits.length, 1)
+  assert.ok([101, 102].includes(edits[0]?.body.message_id ?? 0))
+  const after = JSON.parse(kv.current ?? '{}').picks.map(
+    (/** @type {{name: string}} */ x) => x.name,
+  )
+  assert.equal(
+    after.filter((/** @type {string} */ x, /** @type {number} */ i) => x !== before[i]).length,
+    1,
+  )
+})
+
 test('/reroll without a plan says so', async () => {
   await hook(msg('/reroll'))
   assert.match(sent[0] ?? '', /No plan yet/)
