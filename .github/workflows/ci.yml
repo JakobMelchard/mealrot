@@ -10,13 +10,13 @@ on:
 
 jobs:
   ci:
-    uses: JakobMelchard/.github/.github/workflows/node.yml@300db7253529e4f39ed4af1fc21c7eb39d32bdd0 # v2.8.4
+    uses: JakobMelchard/.github/.github/workflows/node.yml@97e2439fbaec0126e140cf89c2fea8619cd2b685 # v2.8.5
     with:
       install-cmd: npm install   # switch to npm ci once package-lock.json is committed
       check-cmd: npm run typecheck
       test-cmd: npm test
 
   hooks:
-    uses: JakobMelchard/.github/.github/workflows/hooks.yml@300db7253529e4f39ed4af1fc21c7eb39d32bdd0 # v2.8.4
+    uses: JakobMelchard/.github/.github/workflows/hooks.yml@97e2439fbaec0126e140cf89c2fea8619cd2b685 # v2.8.5
     with:
       skip: eslint   # needs node_modules; node.yml lints
