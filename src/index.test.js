@@ -4,13 +4,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import worker from './index.js'
 
-const result = (/** @type {string} */ title) => ({
+const result = (/** @type {string} */ title, /** @type {number} */ protein = 45) => ({
   id: 1,
   title,
   nutrition: {
     nutrients: [
       { name: 'Calories', amount: 650 },
-      { name: 'Protein', amount: 45 },
+      { name: 'Protein', amount: protein },
     ],
   },
   sourceUrl: `https://blog.test/${title}`,
@@ -23,6 +23,7 @@ let sent
 /** @type {{method: string, body: {text?: string, message_id?: number, reply_markup?: {inline_keyboard: {callback_data: string}[][]}}}[]} */
 let calls
 let spoon = 200
+let spoonResults = [result('Alpha'), result('Beta'), result('Gamma')]
 const env = /** @type {import('./index.js').Env} */ ({
   MEALROT_KV: {
     get: async (k) => kv[k] ?? null,
@@ -38,7 +39,7 @@ globalThis.fetch = /** @type {typeof fetch} */ (
   async (url, init) => {
     if (String(url).startsWith('https://api.spoonacular.com'))
       return spoon === 200
-        ? Response.json({ results: [result('Alpha'), result('Beta'), result('Gamma')] })
+        ? Response.json({ results: spoonResults })
         : new Response('', { status: spoon })
     const body = JSON.parse(String(init?.body))
     const method = String(url).split('/').pop() ?? ''
@@ -55,6 +56,7 @@ test.beforeEach(() => {
   sent = []
   calls = []
   spoon = 200
+  spoonResults = [result('Alpha'), result('Beta'), result('Gamma')]
 })
 
 /** @type {Promise<unknown>[]} */
@@ -127,6 +129,14 @@ test('a failed search is reported and leaves the history alone', async () => {
   await worker.scheduled(null, env)
   assert.deepEqual(sent, ['Research failed: spoonacular: 402'])
   assert.equal(kv.history, undefined)
+})
+
+test('a search with no eligible recipe is reported and stores nothing', async () => {
+  spoonResults = [result('Dry', 10)]
+  await hook(msg('/plan'))
+  assert.deepEqual(sent, ['No recipe passes the protein/kcal filter'])
+  assert.equal(kv.history, undefined)
+  assert.equal(kv.current, undefined)
 })
 
 test('history keeps the last three plans', async () => {
