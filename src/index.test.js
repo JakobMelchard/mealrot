@@ -2,7 +2,7 @@
 // fetch and KV are stubs.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import worker from './index.js'
+import worker, { meal } from './index.js'
 
 const result = (/** @type {string} */ title, /** @type {number} */ protein = 45) => ({
   id: 1,
@@ -14,6 +14,23 @@ const result = (/** @type {string} */ title, /** @type {number} */ protein = 45)
     ],
   },
   sourceUrl: `https://blog.test/${title}`,
+})
+
+test('meal rounds the macros and uses the requested portions', () => {
+  const r = {
+    name: 'Lentil soup',
+    tags: { protein: 'legume', cuisine: 'other', base: 'other' },
+    macros: { kcal: 649.6, protein: 45.2, carbs: 60.5, fat: 12.4 },
+    url: 'https://blog.test/lentil',
+  }
+  assert.equal(
+    meal(r, 0),
+    '1. Lentil soup: 650 kcal, 45P/61C/12F per portion (6 portions)\nhttps://blog.test/lentil',
+  )
+  assert.equal(
+    meal(r, 2, 4),
+    '3. Lentil soup: 650 kcal, 45P/61C/12F per portion (4 portions)\nhttps://blog.test/lentil',
+  )
 })
 
 /** @type {Record<string, string>} */
